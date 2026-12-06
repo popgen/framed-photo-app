@@ -13,6 +13,7 @@ import {
   selectCardProvider,
   signMockToken,
 } from "../src/lib/payments.ts";
+import { loadOrderingPause, rejectIfOrdersPaused, settingsRows, parseOrderingPausePayload } from "../src/lib/ordering-pause.ts";
 import { evaluateOrder } from "../src/lib/server-order.ts";
 import { serviceSupabase, signingSecret, warnWhatsAppPending, whatsAppOtpReady } from "../src/lib/service-supabase.ts";
 import { maskPhone, maskStreet } from "../src/lib/order-number.ts";
@@ -40,6 +41,7 @@ export default async function handler(req, res) {
     if (op === "otp-verify") return await verifyCode(req, res);
     if (op === "orders-by-phone") return await ordersByPhone(req, res);
     if (op === "orders-by-token") return await orderByToken(req, res);
+    if (op === "ordering") return await orderingSettings(req, res);
     if (op === "orders-create") return await createOrder(req, res);
     if (op === "orders-update") return await updatePendingOrder(req, res);
     if (op === "orders-mark-paid") return await markPaid(req, res);
@@ -595,6 +597,7 @@ function checkoutGuard(req, res) {
 async function createOrder(req, res) {
   const supabase = checkoutGuard(req, res);
   if (!supabase) return;
+  if (await rejectIfOrdersPaused(res, supabase)) return;
   const prepared = await prepareCheckout(req, supabase);
   if (prepared.error) {
     res.status(prepared.error.status).json(prepared.error.body);
@@ -654,6 +657,7 @@ const STALE_PENDING = { error: "Ese pedido ya no está pendiente.", reuse: false
 async function updatePendingOrder(req, res) {
   const supabase = checkoutGuard(req, res);
   if (!supabase) return;
+  if (await rejectIfOrdersPaused(res, supabase)) return;
   const pendingOrderId = String(req.body?.pendingOrderId || "").trim();
   if (!pendingOrderId) {
     res.status(409).json(STALE_PENDING);
@@ -1127,6 +1131,7 @@ async function startGiftCard(req, res) {
     res.status(503).json({ error: "Supabase no está configurado." });
     return;
   }
+  if (await rejectIfOrdersPaused(res, supabase)) return;
   const amount = giftCardAmountCents(req.body?.amountCents);
   if (!amount) {
     res.status(400).json({ error: "La tarjeta de regalo va de S/ 30 a S/ 500." });
@@ -1248,6 +1253,32 @@ async function listPublicFrames(_req, res) {
       return { ...offer, lowStock: frameLowStock(offer, quantities, lowAt), stockUncertain: false };
     }),
   });
+}
+
+
+async function orderingSettings(req, res) {
+  const supabase = serviceSupabase();
+  if (req.method === "POST" && (req.body?.paused === true || req.body?.paused === false)) {
+    if (!supabase) {
+      res.status(503).json({ error: "Supabase no está configurado." });
+      return;
+    }
+    const user = await adminSession(req, supabase);
+    if (!user) {
+      res.status(401).json({ error: "Entra como administrador." });
+      return;
+    }
+    const pause = parseOrderingPausePayload(req.body);
+    const { error } = await supabase.from("app_settings").upsert(settingsRows(pause));
+    if (error) {
+      res.status(500).json({ error: error.message || "No pudimos guardar la pausa." });
+      return;
+    }
+    res.status(200).json(pause);
+    return;
+  }
+  const pause = await loadOrderingPause(supabase);
+  res.status(200).json(pause);
 }
 
 async function claim(req, res) {

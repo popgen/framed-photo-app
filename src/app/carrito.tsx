@@ -6,7 +6,7 @@ import { EmptyCart } from "../components/EmptyCart";
 import { GiftNoteEditor } from "../components/GiftNoteCard";
 import { FrameView } from "../components/FrameView";
 import { PriceTicker } from "../components/fx";
-import { Button, Card, Progress, Screen, TabBar } from "../components/ui";
+import { Banner, Button, Card, Progress, Screen, TabBar } from "../components/ui";
 import { colors, font } from "../components/theme";
 import { cardOrderLine, priceCards } from "../lib/cards";
 import { findFrame } from "../lib/catalog";
@@ -18,6 +18,8 @@ import { EXAMPLE_PHOTO_PROMPT, usesExamplePhoto } from "../lib/example-photo";
 import { useCart } from "../lib/store";
 import { isTestOnlyCart, isTestProductItem, TEST_PRODUCT_CENTS, TEST_PRODUCT_NAME } from "../lib/test-product";
 import { printBorderLabel } from "../lib/print-borders";
+import { cartHoldText } from "../lib/ordering-pause";
+import { useOrderingPause } from "../lib/use-ordering-pause";
 
 export default function Carrito() {
   const items = useCart((state) => (Array.isArray(state.items) ? state.items : []));
@@ -25,6 +27,7 @@ export default function Carrito() {
   const setGift = useCart((state) => state.setGift);
   const remove = useCart((state) => state.remove);
   const [sampleNote, setSampleNote] = useState<string | null>(null);
+  const hold = cartHoldText(useOrderingPause());
   const priced = quote({ items: cartQuoteLines(items) });
   if (!items.length) {
     return (
@@ -40,13 +43,17 @@ export default function Carrito() {
           <View style={{ padding: 16, gap: 8, backgroundColor: colors.bg }}>
             <PriceTicker cents={priced.totalCents} />
             {sampleNote ? <Text style={{ fontFamily: font.medium, color: colors.bad, textAlign: "center" }}>{sampleNote}</Text> : null}
-            <Button label="Continuar al pago" onPress={() => {
-              if (items.some((item) => usesExamplePhoto(item))) {
-                setSampleNote(EXAMPLE_PHOTO_PROMPT);
-                return;
-              }
-              router.push("/checkout");
-            }} />
+            {hold ? (
+              <Banner tone="warn" text={hold} />
+            ) : (
+              <Button label="Continuar al pago" onPress={() => {
+                if (items.some((item) => usesExamplePhoto(item))) {
+                  setSampleNote(EXAMPLE_PHOTO_PROMPT);
+                  return;
+                }
+                router.push("/checkout");
+              }} />
+            )}
           </View>
           <TabBar />
         </View>

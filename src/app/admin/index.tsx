@@ -1,11 +1,12 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useApp, useRepo } from "../../components/provider";
 import { colors, font } from "../../components/theme";
 import { defaultCampaign } from "../../lib/campaign";
 import { cutoffInstant, urgencyRank } from "../../lib/cutoff";
 import { formatSoles } from "../../lib/money";
+import { formatReopenDay, type OrderingPause } from "../../lib/ordering-pause";
 import { giftWrapBadge } from "../../lib/order-admin";
 import { STATUS_LABEL, type OrderStatus } from "../../lib/types";
 
@@ -19,6 +20,11 @@ export default function AdminHome() {
   const { data: orders } = useRepo((repo) => repo.listOrders(filter === "all" ? undefined : filter), [filter]);
   const { data: customers } = useRepo((repo) => repo.listCustomers(), []);
   const { data: campaign } = useRepo((repo) => repo.getCampaign());
+  const { data: ordering } = useRepo((repo) => repo.getOrderingPause());
+  const [reopenOn, setReopenOn] = useState("2026-12-20");
+  useEffect(() => {
+    if (ordering?.reopenOn) setReopenOn(ordering.reopenOn);
+  }, [ordering?.reopenOn]);
   const active = campaign ?? defaultCampaign;
   const rows = [...(orders ?? [])].sort((a, b) => {
     if (!urgent) return b.createdAt.localeCompare(a.createdAt);
@@ -29,6 +35,31 @@ export default function AdminHome() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
       <Text style={{ fontFamily: font.display, fontSize: 32, color: colors.ink }}>Pedidos</Text>
+      <View style={{ backgroundColor: colors.white, borderRadius: 16, padding: 12, gap: 8 }}>
+        <Pressable
+          onPress={() => void toggleOrdering(!(ordering?.paused ?? false), reopenOn || ordering?.reopenOn || "", refresh)}
+          style={{ minHeight: 44, justifyContent: "center" }}
+        >
+          <Text style={{ fontFamily: font.medium, color: colors.ink }}>
+            {ordering?.paused ? "☑" : "☐"} No recibir pedidos (vacaciones)
+          </Text>
+        </Pressable>
+        <Text style={{ fontFamily: font.body, color: colors.muted }}>
+          {ordering?.paused
+            ? (formatReopenDay(ordering.reopenOn) ? `Los clientes verán que volvemos el ${formatReopenDay(ordering.reopenOn)}.` : "Los clientes verán que estamos de vacaciones, sin fecha de retorno.")
+            : "Los pedidos están abiertos."}
+        </Text>
+        <TextInput
+          value={reopenOn}
+          onChangeText={setReopenOn}
+          onBlur={() => {
+            if (ordering) void toggleOrdering(ordering.paused, reopenOn, refresh);
+          }}
+          placeholder="Fecha de retorno (AAAA-MM-DD)"
+          placeholderTextColor="#A89488"
+          style={{ minHeight: 48, borderRadius: 12, backgroundColor: colors.bg, paddingHorizontal: 12, fontFamily: font.body }}
+        />
+      </View>
       <TextInput value={query} onChangeText={setQuery} placeholder="Buscar MF-26-1004" placeholderTextColor="#A89488" style={{ minHeight: 48, borderRadius: 12, backgroundColor: colors.white, paddingHorizontal: 12, fontFamily: font.body }} />
       <Pressable onPress={() => void getToggle(active.seasonalMotion, refresh)} style={{ minHeight: 44, justifyContent: "center" }}>
         <Text style={{ fontFamily: font.medium, color: colors.ink }}>{active.seasonalMotion ? "☑" : "☐"} Movimiento de {active.occasionName}</Text>
@@ -65,6 +96,14 @@ export default function AdminHome() {
       ))}
     </ScrollView>
   );
+}
+
+
+async function toggleOrdering(paused: boolean, reopenOn: string, refresh: () => void) {
+  const { getRepo } = await import("../../lib/repo");
+  const pause: OrderingPause = { paused, reopenOn: reopenOn.trim() || null };
+  await getRepo().setOrderingPause(pause);
+  refresh();
 }
 
 async function getToggle(current: boolean, refresh: () => void) {

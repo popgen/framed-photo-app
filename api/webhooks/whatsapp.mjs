@@ -1,6 +1,8 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { reduceWa } from "../../src/lib/whatsapp/flow.mjs";
+import { loadOrderingPause } from "../../src/lib/ordering-pause.ts";
+import { serviceSupabase } from "../../src/lib/service-supabase.ts";
 
 const sessions = new Map();
 
@@ -53,6 +55,7 @@ async function handleIncoming(req, res, body) {
     printHcm: frame.printHcm,
   }));
   const replies = [];
+  const orderingPause = await loadOrderingPause(serviceSupabase());
   for (const message of incoming) {
     const size = await measure(message);
     const event = message.kind === "image"
@@ -62,6 +65,7 @@ async function handleIncoming(req, res, body) {
       catalog,
       origin: process.env.EXPO_PUBLIC_SITE_URL || process.env.SITE_URL || "https://mifotito.com",
       supportNumber: process.env.EXPO_PUBLIC_WHATSAPP_SUPPORT_NUMBER || process.env.WHATSAPP_SUPPORT_NUMBER || "",
+      orderingPause,
     });
     sessions.set(message.from, result.session);
     replies.push(...result.replies);
