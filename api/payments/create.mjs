@@ -1,4 +1,6 @@
 import { loadPayableOrder } from "../shop.mjs";
+import { loadOrderingPause, rejectIfOrdersPaused } from "../../src/lib/ordering-pause.ts";
+import { serviceSupabase } from "../../src/lib/service-supabase.ts";
 import {
   configuredSite,
   mercadoPagoOffered,
@@ -21,6 +23,7 @@ export async function createPayment(req, res, deps = {}) {
   const fetchImpl = deps.fetchImpl || fetch;
   const loadOrder = deps.loadOrder || loadPayableOrder;
   const { orderId, method } = req.body ?? {};
+  if (await rejectIfOrdersPaused(res, deps.supabase || serviceSupabase(), deps.loadOrderingPause || loadOrderingPause)) return;
   const provider = selectCardProvider(env);
   if (method === "plin") {
     res.status(200).json({

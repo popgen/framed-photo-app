@@ -1,4 +1,5 @@
 import { adminSessionFromClient, type AdminAuthClient } from "./admin-access";
+import { loadOrderingPause, settingsRows, type OrderingPause } from "./ordering-pause";
 import { defaultCampaign, type Campaign } from "./campaign";
 import { signInCustomer } from "./customer-auth";
 import { createLocalRepo } from "./repo-local";
@@ -121,6 +122,13 @@ export function createSupabaseRepo() {
     async setSeasonalMotion(on: boolean) {
       const current = await this.getCampaign();
       const { error } = await db().from("campaigns").update({ config: { ...current, seasonalMotion: on }, updated_at: new Date().toISOString() }).eq("id", current.id);
+      if (error) throw new Error(error.message);
+    },
+    async getOrderingPause() {
+      return loadOrderingPause(db());
+    },
+    async setOrderingPause(pause: OrderingPause) {
+      const { error } = await db().from("app_settings").upsert(settingsRows(pause));
       if (error) throw new Error(error.message);
     },
     async listCustomers() {

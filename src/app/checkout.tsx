@@ -40,6 +40,8 @@ import { isTestOnlyCart } from "../lib/test-product";
 import { cardMessageError, cardOrderLine } from "../lib/cards";
 import { revealHeader } from "../lib/editor-sections";
 import { formatSoles } from "../lib/money";
+import { cartHoldText, ordersPausedError } from "../lib/ordering-pause";
+import { useOrderingPause } from "../lib/use-ordering-pause";
 import { GIFT_NOTE_MESSAGE_MAX } from "../lib/gift-note";
 import { cartQuoteLines } from "../lib/cart-lines";
 import { quote as priceQuote } from "../lib/pricing";
@@ -84,6 +86,8 @@ export default function Checkout() {
   const clear = useCart((state) => state.clear);
   const savedGift = useCart.getState().gift;
   const { refresh } = useApp();
+  const pause = useOrderingPause();
+  const hold = cartHoldText(pause);
   const [campaign, setCampaign] = useState<Awaited<ReturnType<ReturnType<typeof getRepo>["getCampaign"]>> | null>(null);
   const [account, setAccount] = useState<CustomerSession | null>(null);
   const [password, setPassword] = useState("");
@@ -485,6 +489,10 @@ export default function Checkout() {
   }
 
   async function start() {
+    if (hold) {
+      setError(ordersPausedError(pause));
+      return;
+    }
     if (items.some((item) => usesExamplePhoto(item))) {
       setError(EXAMPLE_PHOTO_PROMPT);
       return;
@@ -611,11 +619,17 @@ export default function Checkout() {
       seasonal={null}
       footer={
         <View style={{ padding: 16, gap: 8, backgroundColor: colors.bg }}>
+          {hold ? null : (
           <Text style={{ fontFamily: font.body, color: colors.muted, textAlign: "center", lineHeight: 20 }}>
             Al pagar aceptas los <InlineLink href="/terminos">Términos y condiciones</InlineLink> y la <InlineLink href="/privacidad">Política de privacidad</InlineLink>.
           </Text>
+          )}
           <Text style={{ fontFamily: font.display, fontSize: 28, color: colors.ink }}>{formatSoles(shownTotal)}</Text>
-          <Button label={busy ? "Procesando…" : "Pagar"} disabled={busy || !items.length || !payReady || !method} onPress={() => void start()} />
+          {hold ? (
+            <Banner tone="warn" text={hold} />
+          ) : (
+            <Button label={busy ? "Procesando…" : "Pagar"} disabled={busy || !items.length || !payReady || !method} onPress={() => void start()} />
+          )}
         </View>
       }
     >

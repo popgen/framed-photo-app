@@ -17,6 +17,7 @@ import { applyStock, expandNeeds, frameLowStock, framesAvailable } from "./inven
 import { inquiryFromSize } from "./retablo";
 import { provisionCheckoutAccount, readLocalCustomer } from "./customer-auth";
 import { ADMIN_UNAUTHORIZED } from "./admin-access";
+import { ORDERS_OPEN, ordersPausedError, type OrderingPause } from "./ordering-pause";
 import { chargedGiftWrap, hidePricesForOrder } from "./gift-wrap";
 import { trackingEmail, trackingWarning } from "./tracking-mail";
 import { isEmail, normalizePhone } from "./phone";
@@ -436,6 +437,12 @@ export function createLocalRepo() {
       state.campaign = { ...state.campaign, seasonalMotion: on };
       persist(state);
     },
+    async getOrderingPause() {
+      return { ...localOrderingPause };
+    },
+    async setOrderingPause(pause: OrderingPause) {
+      localOrderingPause = { paused: pause.paused, reopenOn: pause.reopenOn || null };
+    },
     async quoteCheckout(input: CheckoutInput) {
       const state = required();
       const phone = normalizePhone(input.phone || "");
@@ -452,6 +459,7 @@ export function createLocalRepo() {
       };
     },
     async placeOrder(input: CheckoutInput) {
+      assertOrdersOpen();
       const linked = await provisionCheckoutAccount(input.email || "", input.password || "", readLocalCustomer()?.id);
       if (!linked.proceed) throw new AppError(linked.error);
       const state = required();
@@ -630,6 +638,7 @@ export function createLocalRepo() {
       return required().giftCards;
     },
     async createGiftCard(input: GiftCardDraft) {
+      assertOrdersOpen();
       const state = required();
       const buyer = normalizePhone(input.buyerPhone);
       const recipient = normalizePhone(input.recipientPhone);
@@ -838,6 +847,7 @@ export function createLocalRepo() {
       return this.updatePendingOrder(orderId, input);
     },
     async updatePendingOrder(orderId: string, input: CheckoutInput) {
+      assertOrdersOpen();
       const state = required();
       const existing = mustOrder(state, orderId);
       if (existing.paymentStatus === "approved") return existing;
@@ -922,6 +932,12 @@ function ensureCommerce(state: DB) {
   if (state.campaign?.id === defaultCampaign.id && !state.campaign.cardsPromo && defaultCampaign.cardsPromo) {
     state.campaign = { ...state.campaign, cardsPromo: defaultCampaign.cardsPromo };
   }
+}
+
+let localOrderingPause: OrderingPause = { ...ORDERS_OPEN };
+
+function assertOrdersOpen() {
+  if (localOrderingPause.paused) throw new AppError(ordersPausedError(localOrderingPause));
 }
 
 function required(): DB {

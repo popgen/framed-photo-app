@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import * as Haptics from "expo-haptics";
 import { hostedWithoutDatabase } from "../lib/hosted";
+import { siteBannerText } from "../lib/ordering-pause";
+import { useOrderingPause } from "../lib/use-ordering-pause";
 import { useCart } from "../lib/store";
 import { OptimizingPhoto } from "./OptimizingPhoto";
 import { colors, font } from "./theme";
@@ -51,6 +53,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const path = usePathname();
   const showBack = back ?? path !== "/";
+  const vacation = siteBannerText(useOrderingPause());
   const links = <LegalLinks />;
   const body = scroll ? (
     <ScrollView contentContainerStyle={{ paddingBottom: footer ? 24 : 28 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -69,6 +72,11 @@ export function Screen({
         {seasonal}
         {hostedWithoutDatabase() ? (
           <Banner tone="bad" text="Este sitio está en modo demo: los pedidos se quedan en el navegador y no llegan al admin. Configura Supabase antes de vender." />
+        ) : null}
+        {vacation ? (
+          <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+            <Banner tone="warn" text={vacation} />
+          </View>
         ) : null}
         {showBack ? (
           <View style={styles.backBar}>

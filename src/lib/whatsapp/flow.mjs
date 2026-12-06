@@ -1,4 +1,5 @@
 import { isTaxSkip, parseTaxId } from "../tax-id.ts";
+import { cartHoldText, siteBannerText } from "../ordering-pause.ts";
 
 const CM = 2.54;
 
@@ -76,6 +77,20 @@ function linkFor(origin, token, pago) {
   return pago ? `${url}?pago=${pago}` : url;
 }
 
+
+function pauseReply(ctx, current) {
+  const pause = ctx.orderingPause;
+  if (!pause?.paused) return null;
+  const banner = siteBannerText(pause);
+  const hold = cartHoldText(pause);
+  const link = current.token ? ` Puedes seguir armando tu foto aquí: ${linkFor(ctx.origin || "https://mifotito.com", current.token)}` : "";
+  return {
+    session: current,
+    createOrder: false,
+    replies: [{ kind: "text", body: `${banner}${link} ${hold}` }],
+  };
+}
+
 export function reduceWa(session, event, ctx) {
   const catalog = ctx.catalog;
   const origin = ctx.origin || "https://mifotito.com";
@@ -131,8 +146,10 @@ export function reduceWa(session, event, ctx) {
       if (current.pending === "wall") {
         current.pending = null;
         current.mode = "wall";
-        current.step = "pay";
         current.frameId = null;
+        const blocked = pauseReply(ctx, current);
+        if (blocked) return blocked;
+        current.step = "pay";
         replies.push({
           kind: "text",
           body: `Listo, anoté: ${noted}. Armemos el muro con tus ${current.photos.length} fotos. Ábrelo en el celular, acomoda cada foto y paga: ${linkFor(origin, current.token)}`,
@@ -181,6 +198,8 @@ export function reduceWa(session, event, ctx) {
     return { session: current, replies, createOrder };
   }
   if (choice === "confirm") {
+    const blocked = pauseReply(ctx, current);
+    if (blocked) return blocked;
     current.step = "pay";
     createOrder = !current.orderCreated;
     current.orderCreated = true;
@@ -190,6 +209,10 @@ export function reduceWa(session, event, ctx) {
     });
     replies.push(payButtons());
     return { session: current, replies, createOrder };
+  }
+  if (choice === "pay_yape" || choice === "pay_plin" || choice === "pay_card" || choice === "pay_mercadopago") {
+    const blocked = pauseReply(ctx, current);
+    if (blocked) return blocked;
   }
   if (choice === "pay_yape" || choice === "pay_plin") {
     replies.push({

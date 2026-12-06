@@ -1,5 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { cartHoldText, ordersPausedError } from "../lib/ordering-pause";
+import { useOrderingPause } from "../lib/use-ordering-pause";
 import { Pressable, Text, View } from "react-native";
 import { PaySheet } from "../components/fx";
 import { Banner, Button, Field, Screen } from "../components/ui";
@@ -20,9 +22,15 @@ export default function Regalo() {
   const [card, setCard] = useState<GiftCard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cents = custom ? Math.round(Number(custom) * 100) : amount;
+  const pause = useOrderingPause();
+  const hold = cartHoldText(pause);
 
   return (
-    <Screen footer={<View style={{ padding: 16, backgroundColor: colors.bg }}><Button label={`Pagar ${formatSoles(cents || 0)}`} onPress={() => {
+    <Screen footer={<View style={{ padding: 16, backgroundColor: colors.bg }}>{hold ? <Banner tone="warn" text={hold} /> : <Button label={`Pagar ${formatSoles(cents || 0)}`} onPress={() => {
+      if (hold) {
+        setError(ordersPausedError(pause));
+        return;
+      }
       if (!form.buyerPhone.trim() || !form.recipientPhone.trim()) {
         setError("Ingresa tu celular y el de quien recibe la tarjeta de regalo.");
         return;
@@ -33,7 +41,7 @@ export default function Regalo() {
       }
       setError(null);
       setPay(true);
-    }} /></View>}>
+    }} />}</View>}>
       <View style={{ padding: 16, gap: 12 }}>
         <Text style={{ fontFamily: font.display, fontSize: 32, color: colors.ink }}>Tarjeta de regalo</Text>
         <Text style={{ fontFamily: font.body, color: colors.muted }}>Llega por correo a quien la recibe y se canjea al pagar un marco. Un regalo personalizado, y si quieres, un regalo sorpresa.</Text>
