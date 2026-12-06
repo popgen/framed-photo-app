@@ -102,7 +102,10 @@ export function settingsRows(pause: OrderingPause): { key: string; value: string
   ];
 }
 
-export async function fetchOrderingPause(): Promise<OrderingPause> {
+let cachedPause: OrderingPause | null = null;
+let inflightPause: Promise<OrderingPause> | null = null;
+
+async function readOrderingPause(): Promise<OrderingPause> {
   try {
     const { getSupabase } = await import("./supabase");
     const { data, error } = await getSupabase().from("app_settings").select("key, value").in("key", [ORDERS_PAUSED_KEY, ORDERS_REOPEN_KEY]);
@@ -118,4 +121,20 @@ export async function fetchOrderingPause(): Promise<OrderingPause> {
   } catch {
     return ORDERS_OPEN;
   }
+}
+
+export async function fetchOrderingPause(force = false): Promise<OrderingPause> {
+  if (!force && cachedPause) return cachedPause;
+  if (!force && inflightPause) return inflightPause;
+  inflightPause = readOrderingPause().then((value) => {
+    cachedPause = value;
+    return value;
+  }).finally(() => {
+    inflightPause = null;
+  });
+  return inflightPause;
+}
+
+export function rememberOrderingPause(pause: OrderingPause) {
+  cachedPause = pause;
 }

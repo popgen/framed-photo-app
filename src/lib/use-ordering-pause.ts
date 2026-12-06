@@ -1,16 +1,7 @@
-import { useEffect, useState } from "react";
-import { fetchOrderingPause, ORDERS_OPEN, type OrderingPause } from "./ordering-pause";
+import { useApp } from "../components/provider";
+import type { OrderingPause } from "./ordering-pause";
 
+/** Reads the pause loaded at app boot, so the banner is on the first painted page. */
 export function useOrderingPause(): OrderingPause {
-  const [pause, setPause] = useState<OrderingPause>(ORDERS_OPEN);
-  useEffect(() => {
-    let live = true;
-    void fetchOrderingPause().then((value) => {
-      if (live) setPause(value);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return pause;
+  return useApp().pause;
 }

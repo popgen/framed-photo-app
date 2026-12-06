@@ -1,10 +1,11 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import { fetchOrderingPause, ORDERS_OPEN, type OrderingPause } from "../lib/ordering-pause";
 import { getRepo, type Repository } from "../lib/repo";
 import { useCart } from "../lib/store";
 import { colors, font } from "./theme";
 
-const Ctx = createContext({ revision: 0, refresh: () => {} });
+const Ctx = createContext({ revision: 0, refresh: () => {}, pause: ORDERS_OPEN as OrderingPause });
 
 export function useApp() {
   return useContext(Ctx);
@@ -36,16 +37,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  const [pause, setPause] = useState<OrderingPause>(ORDERS_OPEN);
   const hydrate = useCart((state) => state.hydrate);
   useEffect(() => {
-    getRepo()
-      .init()
-      .then(() => {
+    const pauseReady = Promise.race([
+      fetchOrderingPause(),
+      new Promise<OrderingPause>((resolve) => setTimeout(() => resolve(ORDERS_OPEN), 4000)),
+    ]);
+    Promise.all([getRepo().init(), pauseReady])
+      .then(([, next]) => {
         hydrate();
+        setPause(next);
         setReady(true);
       })
       .catch((err: Error) => setError(err.message));
   }, [hydrate]);
+  useEffect(() => {
+    if (!ready) return;
+    void fetchOrderingPause(true).then(setPause);
+  }, [ready, revision]);
   if (error) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 }}>
@@ -62,5 +72,5 @@ export function AppProvider({ children }: { children: ReactNode }) {
       </View>
     );
   }
-  return <Ctx.Provider value={{ revision, refresh: () => setRevision((value) => value + 1) }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ revision, refresh: () => setRevision((value) => value + 1), pause }}>{children}</Ctx.Provider>;
 }
