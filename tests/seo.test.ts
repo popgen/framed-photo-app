@@ -6,11 +6,13 @@ import { legalHtml } from "../src/lib/legal-html";
 import { privacyDoc, termsDoc } from "../src/lib/legal";
 import {
   DISALLOW,
-  KEYWORD_TERMS,
+  HOME_FAQS,
+  HOME_FRAMES,
+  LASTMOD,
   NOT_OFFERED,
   applySeoToHtml,
   canonicalUrl,
-  organizationJsonLd,
+  homepageJsonLd,
   pageForPath,
   pages,
   robotsTxt,
@@ -62,7 +64,8 @@ describe("seo files", () => {
     expect(xml).toContain('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
     for (const page of pages) {
       expect(xml).toContain(`<loc>${canonicalUrl(page.path)}</loc>`);
-      expect(xml).toContain("<lastmod>2026-11-19</lastmod>");
+      expect(xml).toContain(`<lastmod>${LASTMOD}</lastmod>`);
+      expect(LASTMOD).toBe("2026-12-19");
     }
     expect(xml).not.toContain("/admin");
     expect(xml).not.toContain("/carrito");
@@ -99,13 +102,18 @@ describe("seo files", () => {
     const home = pageForPath("/");
     const crear = pageForPath("/crear");
     if (!home || !crear) throw new Error("faltan páginas");
-    const html = applySeoToHtml('<html lang="en"><head><title>Mi Fotito</title></head><body></body></html>', home);
+    const shell = '<html lang="en"><head><title>Mi Fotito</title></head><body><div id="root"></div></body></html>';
+    const html = applySeoToHtml(shell, home);
     expect(html).toContain('<html lang="es"');
     expect(html.match(/<title\b/g)?.length).toBe(1);
     expect(html).toContain(`<title data-mifotito="title">${home.title}</title>`);
     expect(html).toContain('name="description"');
-    expect(html).toContain('name="keywords"');
+    expect(html).not.toContain('name="keywords"');
     expect(html).toContain('rel="canonical" href="https://mifotito.com/"');
+    expect(html).toContain('property="og:title"');
+    expect(html).toContain('property="og:description"');
+    expect(html).toContain('name="twitter:title"');
+    expect(html).toContain('name="twitter:description"');
     expect(html).toContain('property="og:image" content="https://mifotito.com/og.png"');
     expect(html).toContain('property="og:image:width" content="1200"');
     expect(html).toContain('property="og:image:height" content="630"');
@@ -113,7 +121,24 @@ describe("seo files", () => {
     expect(html).toContain('property="og:locale" content="es_PE"');
     expect(html).toContain("#nl-badge-frame, #nl-hud-frame { display: none !important; }");
     expect(html).toContain('"@type":["Organization","LocalBusiness"]');
-    const crearHtml = applySeoToHtml('<html lang="en"><head><title>Mi Fotito</title></head><body></body></html>', crear);
+    expect(html).toContain('"@type":"WebSite"');
+    expect(html).toContain('"@type":"Product"');
+    expect(html).toContain('"@type":"FAQPage"');
+    expect(html).toContain('id="mifotito-crawl"');
+    expect(html).toContain("<h1>Fotos enmarcadas en Lima y todo el Perú</h1>");
+    expect(html).toContain("S/ 59");
+    expect(html).toContain("Producto 100% Peruano");
+    expect(html).toContain('href="/crear"');
+    expect(html).toContain('href="/collage"');
+    expect(html).toContain('href="/tarjeta"');
+    expect(html).toContain('href="/regalo"');
+    expect(home.title).toContain("Mi Fotito");
+    expect(home.title).not.toMatch(/Navidad/i);
+    expect(home.description.toLowerCase()).toContain("marcos para fotos personalizados");
+    expect(home.description.toLowerCase()).toContain("revelado de fotos con marco");
+    expect(home.description).toContain("S/ 59");
+    expect(home.description).toContain("Producto 100% Peruano");
+    const crearHtml = applySeoToHtml(shell, crear);
     expect(crearHtml).toContain('rel="canonical" href="https://mifotito.com/crear"');
     expect(crearHtml).not.toContain("LocalBusiness");
     expect(crearHtml).not.toContain("https://mifotito.com/crear/");
@@ -140,22 +165,41 @@ describe("seo files", () => {
       if (page.path === "/retablo") continue;
       expect(page.description.toLowerCase()).not.toContain("hecho a mano");
     }
-    const json = organizationJsonLd();
+    const json = homepageJsonLd();
+    const parsed = JSON.parse(json) as { "@graph": Array<Record<string, unknown>> };
+    const types = parsed["@graph"].flatMap((node) => {
+      const value = node["@type"];
+      return Array.isArray(value) ? value : [value];
+    });
+    expect(types).toEqual(expect.arrayContaining(["Organization", "LocalBusiness", "WebSite", "Product", "FAQPage"]));
     expect(json).toContain("pedidos@mifotito.com");
     expect(json).toContain("Lima");
     expect(json).toContain("Perú");
+    expect(json).toContain('"price":"59.00"');
+    expect(json).toContain('"priceCurrency":"PEN"');
+    for (const frame of HOME_FRAMES) expect(json).toContain(frame);
+    for (const faq of HOME_FAQS) {
+      expect(json).toContain(faq.question);
+      expect(json).toContain(faq.answer);
+    }
     expect(json.toLowerCase()).not.toContain("telephone");
     expect(json.toLowerCase()).not.toContain("phone");
     expect(json.toLowerCase()).not.toContain("whatsapp");
+    expect(json.toLowerCase()).not.toContain("aggregaterating");
+    expect(json.toLowerCase()).not.toContain("review");
+    expect(json.toLowerCase()).not.toContain("streetaddress");
+    expect(json.toLowerCase()).not.toContain("acrílico");
     const visible = ["src/app/index.tsx", "src/app/muro.tsx", "src/app/regalo.tsx", "src/app/rastrear.tsx"]
       .map((file) => readFileSync(file, "utf8"))
       .join("\n");
     expect(visible).not.toContain("envío gratis");
-    expect(visible).not.toContain("revelado");
     expect(visible).toContain("más cálido que un póster");
     expect(visible).toContain("álbum de fotos");
     expect(visible).toContain("no en un lienzo");
     expect(visible).toContain("collage impreso");
-    for (const term of KEYWORD_TERMS) expect(KEYWORD_TERMS.join(", ")).toContain(term);
+    expect(readFileSync("src/app/index.tsx", "utf8")).toContain("HOME_FAQS");
+    expect(readFileSync("public/privacidad/index.html", "utf8")).not.toContain('name="keywords"');
+    expect(readFileSync("public/terminos/index.html", "utf8")).not.toContain('name="keywords"');
+    expect(readFileSync("public/robots.txt", "utf8")).toBe(robotsTxt());
   });
 });

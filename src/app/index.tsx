@@ -18,6 +18,7 @@ import { frameById } from "../lib/catalog";
 import { findPrintBorder } from "../lib/print-borders";
 import { priceCards } from "../lib/cards";
 import { formatSoles } from "../lib/money";
+import { HOME_FAQS } from "../lib/seo";
 import { centeredCrop } from "../lib/print-size";
 import samples from "../../data/samples.json";
 
@@ -144,6 +145,13 @@ export default function Home() {
             También hay regalos personalizados: una tarjeta con foto, cuadros personalizados para la pared y, por correo, un retablo de madera hecho a mano. En el marco puedes dejar una foto con mensaje de voz.
           </P>
         </Card>
+        <Text accessibilityRole="header" style={section}>Preguntas frecuentes</Text>
+        {HOME_FAQS.map((item) => (
+          <Card key={item.question}>
+            <Text style={{ fontFamily: font.semibold, fontSize: 16, color: colors.ink, textAlign: "center" }}>{item.question}</Text>
+            <P style={centered}>{item.answer}</P>
+          </Card>
+        ))}
       </View>
     </Screen>
   );

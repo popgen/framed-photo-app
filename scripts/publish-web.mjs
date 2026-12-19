@@ -11,8 +11,8 @@ writeFileSync("public/sitemap.xml", sitemapXml());
 const indexPath = "dist/index.html";
 let base = readFileSync(indexPath, "utf8");
 const noscript =
-  '<noscript><div style="max-width:640px;margin:0 auto;padding:24px;font-family:Georgia,serif;color:#241714"><p style="font-size:32px">Mi Fotito</p><p>Marcos impresos en Lima, Perú.</p><p><a href="/privacidad">Política de privacidad</a> · <a href="/terminos">Términos y condiciones</a></p></div></noscript>';
-if (base.includes("You need to enable JavaScript")) {
+  '<noscript><div style="max-width:640px;margin:0 auto;padding:24px;font-family:Georgia,serif;color:#241714"><p style="font-size:32px">Mi Fotito</p><p>Fotos enmarcadas en Lima y todo el Perú. Desde S/ 59 con envío incluido. Producto 100% Peruano.</p><p><a href="/crear">Crear un marco</a> · <a href="/privacidad">Política de privacidad</a> · <a href="/terminos">Términos y condiciones</a></p></div></noscript>';
+if (base.includes("You need to enable JavaScript") || /<noscript>[\s\S]*?<\/noscript>/.test(base)) {
   base = base.replace(/<noscript>[\s\S]*?<\/noscript>/, noscript);
 } else if (!base.includes('href="/privacidad"')) {
   base = base.replace("</body>", `${noscript}</body>`);
@@ -42,7 +42,6 @@ function assertHead(file, page) {
     '<html lang="es"',
     `<title data-mifotito="title">${page.title}</title>`,
     `name="description" content="${page.description}"`,
-    'name="keywords"',
     `rel="canonical" href="${page.canonical}"`,
     'property="og:type" content="website"',
     'property="og:site_name" content="Mi Fotito"',
@@ -51,8 +50,24 @@ function assertHead(file, page) {
     'name="twitter:card" content="summary_large_image"',
     "#nl-badge-frame, #nl-hud-frame { display: none !important; }",
   ];
-  if (page.path === "/") needles.push('"@type":["Organization","LocalBusiness"]');
-  else if (html.includes("LocalBusiness")) throw new Error(`${file} no debería llevar el JSON-LD de la portada.`);
+  if (page.path === "/") {
+    needles.push(
+      '"@type":["Organization","LocalBusiness"]',
+      '"@type":"WebSite"',
+      '"@type":"Product"',
+      '"@type":"FAQPage"',
+      'id="mifotito-crawl"',
+      "S/ 59",
+      "Producto 100% Peruano",
+      'href="/crear"',
+      'href="/collage"',
+      'href="/tarjeta"',
+      'href="/regalo"',
+    );
+  } else if (html.includes("LocalBusiness") || html.includes("FAQPage")) {
+    throw new Error(`${file} no debería llevar el JSON-LD de la portada.`);
+  }
+  if (html.includes('name="keywords"')) throw new Error(`${file} todavía tiene meta keywords.`);
   for (const needle of needles) {
     if (!html.includes(needle)) throw new Error(`${file} no incluye ${needle}`);
   }

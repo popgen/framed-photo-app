@@ -1,7 +1,7 @@
 import Head from "expo-router/head";
 import { useEffect } from "react";
 import { Platform } from "react-native";
-import { organizationJsonLd, pageForPath, type SeoPage } from "../lib/seo";
+import { homepageJsonLd, pageForPath, type SeoPage } from "../lib/seo";
 
 function syncStaticTags(page: SeoPage) {
   if (typeof document === "undefined") return;
@@ -41,7 +41,7 @@ export function PageSeo({ path }: { path: string }) {
       <meta property="og:description" content={page.description} />
       <meta name="twitter:title" content={page.title} />
       <meta name="twitter:description" content={page.description} />
-      {page.path === "/" ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: organizationJsonLd() }} /> : null}
+      {page.path === "/" ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: homepageJsonLd() }} /> : null}
     </Head>
   );
 }
