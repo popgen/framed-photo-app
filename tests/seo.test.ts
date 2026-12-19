@@ -8,11 +8,14 @@ import {
   DISALLOW,
   HOME_FAQS,
   HOME_FRAMES,
+  HOME_LANDING_LINKS,
+  LANDING_PATHS,
   LASTMOD,
   NOT_OFFERED,
   applySeoToHtml,
   canonicalUrl,
   homepageJsonLd,
+  landingPages,
   pageForPath,
   pages,
   robotsTxt,
@@ -72,6 +75,7 @@ describe("seo files", () => {
     expect(xml).not.toContain("/pedido/");
     expect(canonicalUrl("/crear")).toBe("https://mifotito.com/crear");
     expect(canonicalUrl("/")).toBe("https://mifotito.com/");
+    for (const path of LANDING_PATHS) expect(xml).toContain(`<loc>https://mifotito.com${path}</loc>`);
   });
 
   it("covers every screen in src/app", () => {
@@ -95,6 +99,9 @@ describe("seo files", () => {
     for (const page of spaShellPages()) {
       if (page.path === "/") continue;
       expect(toml).not.toContain(`to = "${page.path}/index.html"`);
+    }
+    for (const path of LANDING_PATHS) {
+      expect(spaShellPages().some((page) => page.path === path)).toBe(false);
     }
   });
 
@@ -132,6 +139,7 @@ describe("seo files", () => {
     expect(html).toContain('href="/collage"');
     expect(html).toContain('href="/tarjeta"');
     expect(html).toContain('href="/regalo"');
+    for (const item of HOME_LANDING_LINKS) expect(html).toContain(`href="${item.href}"`);
     expect(home.title).toContain("Mi Fotito");
     expect(home.title).not.toMatch(/Navidad/i);
     expect(home.description.toLowerCase()).toContain("marcos para fotos personalizados");
@@ -198,6 +206,12 @@ describe("seo files", () => {
     expect(visible).toContain("no en un lienzo");
     expect(visible).toContain("collage impreso");
     expect(readFileSync("src/app/index.tsx", "utf8")).toContain("HOME_FAQS");
+    expect(readFileSync("src/app/index.tsx", "utf8")).toContain("LandingLinks");
+    expect(readFileSync("src/components/LandingLinks.tsx", "utf8")).toContain("HOME_LANDING_LINKS");
+    expect(landingPages()).toHaveLength(4);
+    for (const path of LANDING_PATHS) {
+      expect(pageForPath(path)?.canonical).toBe(`https://mifotito.com${path}`);
+    }
     expect(readFileSync("public/privacidad/index.html", "utf8")).not.toContain('name="keywords"');
     expect(readFileSync("public/terminos/index.html", "utf8")).not.toContain('name="keywords"');
     expect(readFileSync("public/robots.txt", "utf8")).toBe(robotsTxt());
