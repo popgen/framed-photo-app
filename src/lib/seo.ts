@@ -3,15 +3,86 @@ export const SITE_NAME = "Mi Fotito";
 export const EMAIL = "pedidos@mifotito.com";
 export const THEME_COLOR = "#F6EFE6";
 export const LOCALE = "es_PE";
-export const LASTMOD = "2026-11-19";
+export const LASTMOD = "2026-12-19";
 export const OG_IMAGE_PATH = "/og.png";
 export const LOGO_PATH = "/logo.png";
 export const OG_IMAGE_URL = `${SITE}${OG_IMAGE_PATH}`;
 export const LOGO_URL = `${SITE}${LOGO_PATH}`;
 
+export const HOME_TITLE = "Mi Fotito — fotos enmarcadas en Lima y todo el Perú";
+export const HOME_DESCRIPTION =
+  "Mi Fotito: fotos enmarcadas en Lima y todo el Perú. Marcos para fotos personalizados y revelado de fotos con marco, desde S/ 59 con envío incluido. Producto 100% Peruano.";
+
+export const HOME_H1 = "Fotos enmarcadas en Lima y todo el Perú";
+export const HOME_PRICE_LINE = "Desde S/ 59 con envío incluido";
+export const HOME_PERU_LINE = "Producto 100% Peruano";
+export const HOME_FRAMES = ["Blanco delgado", "Negro delgado", "Madera natural"] as const;
+export const HOME_SIZE = "15×20 cm";
+export const HOME_PRICE_PEN = "59.00";
+export const HOME_CRAWL_ID = "mifotito-crawl";
+
+export const HOME_LINKS = [
+  { href: "/crear", label: "Crear un marco con tu foto" },
+  { href: "/collage", label: "Armar un collage de fotos" },
+  { href: "/tarjeta", label: "Crear una tarjeta con foto" },
+  { href: "/regalo", label: "Regalar una tarjeta de regalo" },
+] as const;
+
+export const HOME_FAQS = [
+  {
+    question: "¿Cuánto cuesta una foto enmarcada?",
+    answer: "El marco 15×20 cm cuesta S/ 59, con el envío incluido en Lima y todo el Perú.",
+  },
+  {
+    question: "¿Qué marcos puedo elegir?",
+    answer: "Hay tres marcos: Blanco delgado, Negro delgado y Madera natural. Todos son de 15×20 cm y llevan patita de mesa.",
+  },
+  {
+    question: "¿Hacen envíos a todo el Perú?",
+    answer: "Sí. Mi Fotito envía fotos enmarcadas a Lima y a provincias, en todo el Perú.",
+  },
+  {
+    question: "¿Qué es el revelado de fotos con marco?",
+    answer:
+      "Subes tu foto, la imprimimos y te llega ya puesta en el marco que elegiste. Es un marco para fotos personalizado, con la foto ya revelada e impresa.",
+  },
+  {
+    question: "¿Cómo contacto a Mi Fotito?",
+    answer: `Escríbenos a ${EMAIL}. El contacto con clientes es solo por correo.`,
+  },
+] as const;
+
+export function homeCrawlHtml(): string {
+  const faqs = HOME_FAQS.map(
+    (item) => `<section><h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p></section>`,
+  ).join("");
+  const links = HOME_LINKS.map((item) => `<li><a href="${item.href}">${escapeHtml(item.label)}</a></li>`).join("");
+  const frames = HOME_FRAMES.map((name) => `<li>${escapeHtml(name)}</li>`).join("");
+  return `<main id="${HOME_CRAWL_ID}" lang="es">
+  <p>${escapeHtml(SITE_NAME)}</p>
+  <h1>${escapeHtml(HOME_H1)}</h1>
+  <p>Marcos para fotos personalizados y revelado de fotos con marco. Eliges tu foto, la imprimimos y te llega enmarcada a la puerta. ${escapeHtml(HOME_PERU_LINE)}.</p>
+  <h2>Fotos enmarcadas ${escapeHtml(HOME_SIZE)}, desde S/ 59 con envío incluido</h2>
+  <p>El precio incluye el envío en el Perú. Cada marco lleva patita de mesa. Hay tres marcos:</p>
+  <ul>${frames}</ul>
+  <h2>Empieza tu pedido</h2>
+  <ul>${links}</ul>
+  <h2>Preguntas frecuentes</h2>
+  ${faqs}
+  <p>Consultas: ${escapeHtml(EMAIL)}</p>
+</main>`;
+}
+
 export const SPA_CSS = `
           html, body, #root { height: 100%; background: #E7D3C3; }
           body { overflow-x: hidden; }
+          /* Visible until React Native Web replaces #root. Then this node is gone. */
+          #${HOME_CRAWL_ID} { box-sizing: border-box; width: 100%; max-width: 480px; margin: 0 auto; padding: 24px 20px 40px; color: #241714; font: 16px/1.5 Georgia, "Times New Roman", serif; overflow: auto; }
+          #${HOME_CRAWL_ID} h1 { font-size: 1.7rem; line-height: 1.2; margin: 8px 0 12px; }
+          #${HOME_CRAWL_ID} h2 { font-size: 1.15rem; margin: 22px 0 8px; }
+          #${HOME_CRAWL_ID} h3 { font-size: 1rem; margin: 14px 0 4px; }
+          #${HOME_CRAWL_ID} p, #${HOME_CRAWL_ID} li { margin: 0 0 10px; }
+          #${HOME_CRAWL_ID} a { color: #8C2429; }
           /* Netlify injects the public HUD iframe on the free plan. It cannot be
              turned off in project settings, and its inline position covers the tab bar. */
           #nl-badge-frame, #nl-hud-frame { display: none !important; }
@@ -19,68 +90,8 @@ export const SPA_CSS = `
 
 export const BADGE_CSS = "#nl-badge-frame, #nl-hud-frame { display: none !important; }";
 
-/** Phrases we do not sell. They stay in the keywords tag, or in copy that says we are not that. */
-export const NOT_OFFERED = ["envío gratis", "revelado de fotos", "foto en lienzo", "póster de fotos", "álbumes de fotos"] as const;
-
-export const KEYWORD_TERMS = [
-  "Navidad",
-  "regalos de Navidad",
-  "regalos navideños",
-  "regalos fáciles",
-  "regalos baratos para Navidad",
-  "regalos personalizados",
-  "fotos",
-  "marcos de fotos",
-  "cuadros con fotos",
-  "imprimir fotos",
-  "fotos impresas",
-  "impresión de fotos",
-  "enmarcar fotos",
-  "fotos enmarcadas",
-  "tarjetas de Navidad personalizadas",
-  "regalo para mamá",
-  "regalo para papá",
-  "regalo para abuelos",
-  "regalos en Lima",
-  "delivery Lima",
-  "Perú",
-  "San Valentín",
-  "retablos",
-  "fotos personalizadas",
-  "álbumes de fotos",
-  "decoración con fotos",
-  "regalos originales",
-  "regalos para mamá",
-  "regalos para papá",
-  "regalos para abuelos",
-  "ideas de regalos",
-  "tienda de fotos",
-  "imprimir en línea",
-  "imprimir fotos online",
-  "foto en lienzo",
-  "póster de fotos",
-  "collage de fotos",
-  "recuerdo",
-  "recuerdo personalizado",
-  "arte de pared",
-  "decoración del hogar",
-  "regalo sorpresa",
-  "regalo económico",
-  "envío gratis",
-  "hecho a mano",
-  "personalizado",
-  "cuadros personalizados",
-  "fotos en marco",
-  "regalo de aniversario",
-  "regalo de cumpleaños",
-  "regalo para pareja",
-  "foto con mensaje",
-  "tarjeta con foto",
-  "revelado de fotos",
-  "Lima delivery",
-] as const;
-
-export const KEYWORDS = KEYWORD_TERMS.join(", ");
+/** Phrases we do not sell as a standalone product. Homepage copy may say “revelado de fotos con marco”. */
+export const NOT_OFFERED = ["envío gratis", "foto en lienzo", "póster de fotos", "álbumes de fotos"] as const;
 
 export type SeoEntry = {
   path: string;
@@ -93,9 +104,8 @@ export type SeoPage = SeoEntry & { canonical: string };
 export const pages: SeoEntry[] = [
   {
     path: "/",
-    title: "Mi Fotito — fotos enmarcadas y regalos de Navidad",
-    description:
-      "Regalos de Navidad en Lima: fotos enmarcadas desde S/ 59, con el envío incluido. Regalos navideños, cuadros con fotos y tarjetas personalizadas en el Perú.",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
   },
   {
     path: "/crear",
@@ -217,20 +227,76 @@ export function sitemapXml(): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
-export function organizationJsonLd(): string {
-  return JSON.stringify({
+export function homepageJsonLd(): string {
+  const orgId = `${SITE}/#organization`;
+  const siteId = `${SITE}/#website`;
+  const productId = `${SITE}/#foto-enmarcada-15x20`;
+  const graph = {
     "@context": "https://schema.org",
-    "@type": ["Organization", "LocalBusiness"],
-    name: SITE_NAME,
-    url: canonicalUrl("/"),
-    email: EMAIL,
-    logo: LOGO_URL,
-    image: OG_IMAGE_URL,
-    areaServed: [
-      { "@type": "City", name: "Lima" },
-      { "@type": "Country", name: "Perú" },
+    "@graph": [
+      {
+        "@type": ["Organization", "LocalBusiness"],
+        "@id": orgId,
+        name: SITE_NAME,
+        url: canonicalUrl("/"),
+        email: EMAIL,
+        logo: LOGO_URL,
+        image: OG_IMAGE_URL,
+        description: HOME_DESCRIPTION,
+        areaServed: [
+          { "@type": "City", name: "Lima" },
+          { "@type": "Country", name: "Perú" },
+        ],
+        priceRange: "S/ 59",
+      },
+      {
+        "@type": "WebSite",
+        "@id": siteId,
+        name: SITE_NAME,
+        url: canonicalUrl("/"),
+        inLanguage: "es-PE",
+        publisher: { "@id": orgId },
+      },
+      {
+        "@type": "Product",
+        "@id": productId,
+        name: `Foto enmarcada ${HOME_SIZE}`,
+        description: `Fotos enmarcadas ${HOME_SIZE} desde S/ 59 PEN con envío incluido en el Perú. Marcos disponibles: ${HOME_FRAMES.join(", ")}.`,
+        image: OG_IMAGE_URL,
+        brand: { "@type": "Brand", name: SITE_NAME },
+        size: HOME_SIZE,
+        additionalProperty: HOME_FRAMES.map((name) => ({
+          "@type": "PropertyValue",
+          name: "Marco disponible",
+          value: name,
+        })),
+        offers: {
+          "@type": "Offer",
+          url: canonicalUrl("/crear"),
+          priceCurrency: "PEN",
+          price: HOME_PRICE_PEN,
+          availability: "https://schema.org/InStock",
+          itemCondition: "https://schema.org/NewCondition",
+          areaServed: { "@type": "Country", name: "Perú" },
+          description: "S/ 59 con envío incluido en el Perú",
+        },
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${SITE}/#faq`,
+        mainEntity: HOME_FAQS.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: { "@type": "Answer", text: item.answer },
+        })),
+      },
     ],
-  }).replace(/</g, "\\u003c");
+  };
+  return JSON.stringify(graph).replace(/</g, "\\u003c");
+}
+
+export function organizationJsonLd(): string {
+  return homepageJsonLd();
 }
 
 export function headTags(page: SeoPage, options?: { jsonLd?: boolean; spa?: boolean }): string {
@@ -240,7 +306,6 @@ export function headTags(page: SeoPage, options?: { jsonLd?: boolean; spa?: bool
   const lines = [
     `<title data-mifotito="title">${title}</title>`,
     `<meta data-mifotito="description" name="description" content="${description}" />`,
-    `<meta name="keywords" content="${escapeHtml(KEYWORDS)}" />`,
     `<meta name="theme-color" content="${THEME_COLOR}" />`,
     `<link data-mifotito="canonical" rel="canonical" href="${url}" />`,
     `<meta property="og:type" content="website" />`,
@@ -269,7 +334,7 @@ export function headTags(page: SeoPage, options?: { jsonLd?: boolean; spa?: bool
     `<meta name="apple-mobile-web-app-title" content="${SITE_NAME}" />`,
     `<meta name="mobile-web-app-capable" content="yes" />`,
   ];
-  if (options?.jsonLd) lines.push(`<script type="application/ld+json">${organizationJsonLd()}</script>`);
+  if (options?.jsonLd) lines.push(`<script type="application/ld+json">${homepageJsonLd()}</script>`);
   const css = options?.spa === false ? BADGE_CSS : SPA_CSS;
   lines.push(`<style>${css}</style>`);
   return `<!-- mifotito-seo:start -->\n${lines.join("\n")}\n<!-- mifotito-seo:end -->`;
@@ -287,7 +352,20 @@ export function applySeoToHtml(html: string, page: SeoPage): string {
   const block = headTags(page, { jsonLd: page.path === "/", spa: true });
   if (!next.includes("</head>")) throw new Error("El HTML exportado no tiene </head>.");
   next = next.replace("</head>", `${block}\n</head>`);
+  if (page.path === "/") next = injectHomeCrawlHtml(next);
   return next;
+}
+
+export function injectHomeCrawlHtml(html: string): string {
+  if (html.includes(`id="${HOME_CRAWL_ID}"`)) return html;
+  const crawl = homeCrawlHtml();
+  if (/<div id="root"><\/div>/.test(html)) {
+    return html.replace('<div id="root"></div>', `<div id="root">${crawl}</div>`);
+  }
+  if (/<div id="root">\s*<\/div>/.test(html)) {
+    return html.replace(/<div id="root">\s*<\/div>/, `<div id="root">${crawl}</div>`);
+  }
+  throw new Error("El HTML exportado no tiene un #root vacío para el contenido rastreable.");
 }
 
 function escapeHtml(value: string): string {

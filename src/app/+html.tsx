@@ -1,6 +1,6 @@
 import { ScrollViewStyleReset } from "expo-router/html";
 import { type PropsWithChildren } from "react";
-import { KEYWORDS, OG_IMAGE_URL, SITE_NAME, SPA_CSS, THEME_COLOR, pageForPath, type SeoPage } from "../lib/seo";
+import { OG_IMAGE_URL, SITE_NAME, SPA_CSS, THEME_COLOR, homeCrawlHtml, homepageJsonLd, pageForPath, type SeoPage } from "../lib/seo";
 
 function homePage(): SeoPage {
   const page = pageForPath("/");
@@ -26,7 +26,6 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <title>{home.title}</title>
         <meta name="description" content={home.description} />
-        <meta name="keywords" content={KEYWORDS} />
         <meta name="theme-color" content={THEME_COLOR} />
         <link rel="canonical" href={home.canonical} />
         <meta property="og:type" content="website" />
@@ -42,6 +41,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="twitter:title" content={home.title} />
         <meta name="twitter:description" content={home.description} />
         <meta name="twitter:image" content={OG_IMAGE_URL} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: homepageJsonLd() }} />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
         <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2" />
@@ -53,15 +53,7 @@ export default function Root({ children }: PropsWithChildren) {
       <body>
         {children}
         <noscript>
-          <div style={{ maxWidth: 640, margin: "0 auto", padding: 24, fontFamily: "Georgia, serif", color: "#241714" }}>
-            <p style={{ fontSize: 32, marginBottom: 8 }}>Mi Fotito</p>
-            <p>Marcos impresos en Lima, Perú.</p>
-            <p>
-              <a href="/privacidad">Política de privacidad</a>
-              {" · "}
-              <a href="/terminos">Términos y condiciones</a>
-            </p>
-          </div>
+          <div dangerouslySetInnerHTML={{ __html: homeCrawlHtml() }} />
         </noscript>
       </body>
     </html>
