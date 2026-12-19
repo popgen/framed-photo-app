@@ -36,6 +36,58 @@
 # and a forced rewrite was returning Netlify's 404 for every API call.
 # Path routing is matched before this non-forced SPA fallback, so /api is not shadowed.
 
+# SEO landing pages are real HTML files in dist (fotos-enmarcadas-lima-peru.html
+# and the other three). Pretty URLs serve /fotos-enmarcadas-lima-peru from that
+# file. These 200 rewrites keep the clean URL even if Pretty URLs is off, and
+# they also accept a trailing slash without a redirect loop.
+[[redirects]]
+  from = "/fotos-enmarcadas-lima-peru"
+  to = "/fotos-enmarcadas-lima-peru.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/fotos-enmarcadas-lima-peru/"
+  to = "/fotos-enmarcadas-lima-peru.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/revelado-de-fotos-con-marco"
+  to = "/revelado-de-fotos-con-marco.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/revelado-de-fotos-con-marco/"
+  to = "/revelado-de-fotos-con-marco.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/marcos-para-fotos-personalizados"
+  to = "/marcos-para-fotos-personalizados.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/marcos-para-fotos-personalizados/"
+  to = "/marcos-para-fotos-personalizados.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/regalos-personalizados-con-fotos-peru"
+  to = "/regalos-personalizados-con-fotos-peru.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/regalos-personalizados-con-fotos-peru/"
+  to = "/regalos-personalizados-con-fotos-peru.html"
+  status = 200
+  force = true
+
 # Legal pages are real files in dist, so a direct visit is 200 and readable
 # without JavaScript. These rewrites keep /privacidad and /terminos at 200
 # even if the host would otherwise add a trailing slash.

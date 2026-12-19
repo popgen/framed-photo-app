@@ -6,6 +6,7 @@ import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, wit
 import { useEffect } from "react";
 import { CollagePromo } from "../components/CollagePromo";
 import { FrameView } from "../components/FrameView";
+import { LandingLinks } from "../components/LandingLinks";
 import { MoreFramesSoon } from "../components/PrintBorderPicker";
 import { PeruBadge } from "../components/PeruBadge";
 import { Countdown, GuaranteeNote, Ornaments, useNow, useReducedMotion } from "../components/fx";
@@ -152,6 +153,7 @@ export default function Home() {
             <P style={centered}>{item.answer}</P>
           </Card>
         ))}
+        <LandingLinks />
       </View>
     </Screen>
   );

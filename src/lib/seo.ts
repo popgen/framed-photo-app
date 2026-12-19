@@ -28,6 +28,22 @@ export const HOME_LINKS = [
   { href: "/regalo", label: "Regalar una tarjeta de regalo" },
 ] as const;
 
+export const LANDING_PATHS = [
+  "/fotos-enmarcadas-lima-peru",
+  "/revelado-de-fotos-con-marco",
+  "/marcos-para-fotos-personalizados",
+  "/regalos-personalizados-con-fotos-peru",
+] as const;
+
+export type LandingPath = (typeof LANDING_PATHS)[number];
+
+export const HOME_LANDING_LINKS = [
+  { href: "/fotos-enmarcadas-lima-peru", label: "Fotos enmarcadas en Lima y todo el Perú" },
+  { href: "/revelado-de-fotos-con-marco", label: "Revelado de fotos con marco online en Perú" },
+  { href: "/marcos-para-fotos-personalizados", label: "Marcos para fotos personalizados en Perú" },
+  { href: "/regalos-personalizados-con-fotos-peru", label: "Regalos personalizados con fotos en Perú" },
+] as const;
+
 export const HOME_FAQS = [
   {
     question: "¿Cuánto cuesta una foto enmarcada?",
@@ -57,6 +73,7 @@ export function homeCrawlHtml(): string {
     (item) => `<section><h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p></section>`,
   ).join("");
   const links = HOME_LINKS.map((item) => `<li><a href="${item.href}">${escapeHtml(item.label)}</a></li>`).join("");
+  const landing = HOME_LANDING_LINKS.map((item) => `<li><a href="${item.href}">${escapeHtml(item.label)}</a></li>`).join("");
   const frames = HOME_FRAMES.map((name) => `<li>${escapeHtml(name)}</li>`).join("");
   return `<main id="${HOME_CRAWL_ID}" lang="es">
   <p>${escapeHtml(SITE_NAME)}</p>
@@ -67,6 +84,8 @@ export function homeCrawlHtml(): string {
   <ul>${frames}</ul>
   <h2>Empieza tu pedido</h2>
   <ul>${links}</ul>
+  <h2>Guías para pedir en el Perú</h2>
+  <ul>${landing}</ul>
   <h2>Preguntas frecuentes</h2>
   ${faqs}
   <p>Consultas: ${escapeHtml(EMAIL)}</p>
@@ -181,12 +200,42 @@ export const pages: SeoEntry[] = [
     title: "Términos y condiciones — Mi Fotito",
     description: "Términos y condiciones de Mi Fotito, Lima, Perú. Los precios están en soles e incluyen el envío.",
   },
+  {
+    path: "/fotos-enmarcadas-lima-peru",
+    title: "Fotos enmarcadas en Lima y todo el Perú — Mi Fotito",
+    description:
+      "Fotos enmarcadas en Lima y todo el Perú. Eliges tu foto, la imprimimos y te llega enmarcada desde S/ 59 con envío incluido. Producto 100% Peruano.",
+  },
+  {
+    path: "/revelado-de-fotos-con-marco",
+    title: "Revelado de fotos con marco online en Perú — Mi Fotito",
+    description:
+      "Revelado de fotos con marco online en Perú: subes la foto, la imprimimos y te llega ya puesta en el marco. Desde S/ 59 con envío incluido.",
+  },
+  {
+    path: "/marcos-para-fotos-personalizados",
+    title: "Marcos para fotos personalizados en Perú — Mi Fotito",
+    description:
+      "Marcos para fotos personalizados en Perú: Blanco delgado, Negro delgado o Madera natural, 15×20 cm, desde S/ 59 con envío incluido.",
+  },
+  {
+    path: "/regalos-personalizados-con-fotos-peru",
+    title: "Regalos personalizados con fotos en Perú — Mi Fotito",
+    description:
+      "Regalos personalizados con fotos en Perú: un marco 15×20 cm, un collage o una tarjeta con foto. Desde S/ 59 con envío incluido.",
+  },
 ];
 
 /** Token, account, cart and admin paths. Crawlers may fetch the rest. */
 export const DISALLOW = ["/admin", "/api", "/pedido/", "/confirmacion/", "/w/", "/v/", "/cuenta", "/carrito", "/checkout", "/pago", "/prueba"];
 
 const LEGAL_PATHS = new Set(["/privacidad", "/terminos"]);
+const LANDING_PATH_SET = new Set<string>(LANDING_PATHS);
+
+export function isStaticHtmlPath(path: string): boolean {
+  const normal = normalizePath(path);
+  return LEGAL_PATHS.has(normal) || LANDING_PATH_SET.has(normal);
+}
 
 export function canonicalUrl(path: string): string {
   const normal = normalizePath(path);
@@ -210,9 +259,16 @@ export function pageForPath(path: string): SeoPage | null {
 
 export function spaShellPages(): SeoPage[] {
   return pages.flatMap((page) => {
-    if (LEGAL_PATHS.has(page.path)) return [];
+    if (isStaticHtmlPath(page.path)) return [];
     const full = pageForPath(page.path);
     return full ? [full] : [];
+  });
+}
+
+export function landingPages(): SeoPage[] {
+  return LANDING_PATHS.flatMap((path) => {
+    const page = pageForPath(path);
+    return page ? [page] : [];
   });
 }
 
@@ -299,7 +355,7 @@ export function organizationJsonLd(): string {
   return homepageJsonLd();
 }
 
-export function headTags(page: SeoPage, options?: { jsonLd?: boolean; spa?: boolean }): string {
+export function headTags(page: SeoPage, options?: { jsonLd?: boolean; jsonLdHtml?: string; spa?: boolean }): string {
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
   const url = escapeHtml(page.canonical);
@@ -334,7 +390,8 @@ export function headTags(page: SeoPage, options?: { jsonLd?: boolean; spa?: bool
     `<meta name="apple-mobile-web-app-title" content="${SITE_NAME}" />`,
     `<meta name="mobile-web-app-capable" content="yes" />`,
   ];
-  if (options?.jsonLd) lines.push(`<script type="application/ld+json">${homepageJsonLd()}</script>`);
+  if (options?.jsonLdHtml) lines.push(`<script type="application/ld+json">${options.jsonLdHtml}</script>`);
+  else if (options?.jsonLd) lines.push(`<script type="application/ld+json">${homepageJsonLd()}</script>`);
   const css = options?.spa === false ? BADGE_CSS : SPA_CSS;
   lines.push(`<style>${css}</style>`);
   return `<!-- mifotito-seo:start -->\n${lines.join("\n")}\n<!-- mifotito-seo:end -->`;

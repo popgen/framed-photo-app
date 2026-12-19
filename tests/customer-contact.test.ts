@@ -37,7 +37,17 @@ describe("customer contact", () => {
   it("keeps WhatsApp out of customer-facing copy", () => {
     const code = [...files("src/app"), ...files("src/components"), "src/lib/legal.ts"];
     const hits = code.flatMap((path) => stringsIn(readFileSync(path, "utf8")).map((text) => `${path}: ${text}`));
-    const pages = ["data/campaign.json", "data/campaign-san-valentin.json", "data/reviews.json", "public/privacidad/index.html", "public/terminos/index.html"];
+    const pages = [
+      "data/campaign.json",
+      "data/campaign-san-valentin.json",
+      "data/reviews.json",
+      "public/privacidad/index.html",
+      "public/terminos/index.html",
+      "public/fotos-enmarcadas-lima-peru.html",
+      "public/revelado-de-fotos-con-marco.html",
+      "public/marcos-para-fotos-personalizados.html",
+      "public/regalos-personalizados-con-fotos-peru.html",
+    ];
     for (const path of pages) {
       if (FORBIDDEN.test(readFileSync(path, "utf8"))) hits.push(path);
     }
